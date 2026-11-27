@@ -1,0 +1,33 @@
+# A tag vX.Y.Z publishes the plugin to npm at that version, so dsh's 添加插件 takes it by name.
+# npm trusts this workflow (Trusted Publishing, OIDC: id-token below), so there is no token; it
+# needs npm 11.5.1 or later.
+name: publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm test
+      - name: publish
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          npm install -g npm@latest --no-audit --no-fund
+          npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+          tag=latest
+          case "$VERSION" in *-*) tag=next ;; esac
+          npm publish --access public --tag "$tag"

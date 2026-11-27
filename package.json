@@ -1,9 +1,12 @@
 {
   "name": "dsh-remote-iridium",
   "description": "Runs Iridium's dsh sessions in DSH Desktop: it connects to the Iridium on this computer by itself, pairs with another, and serves the sessions those start here in Desktop's own process.",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "index.js",
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -30,8 +33,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kumoSleeping/Iridium",
-    "directory": "plugins/dsh-remote-iridium"
+    "url": "git+https://github.com/otae-1204/dsh-remote-iridium.git"
   },
   "engines": {
     "node": ">=22"
@@ -56,5 +58,9 @@
     "@deepseek-ai/schemastery": {
       "optional": true
     }
+  },
+  "homepage": "https://github.com/otae-1204/dsh-remote-iridium#readme",
+  "bugs": {
+    "url": "https://github.com/otae-1204/dsh-remote-iridium/issues"
   }
 }
