@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { Executor } from '../executor.js'
+import { Executor, runeEnd } from '../executor.js'
 import { hashOf } from '../machine.js'
 
 test('hashOf is Iridium machineid.Of', () => {
@@ -28,4 +28,9 @@ test('the hello says machineId when it has one', () => {
   } finally {
     for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('runeEnd: where the last whole UTF-8 character ends', () => {
+  const b = Buffer.from('a图')
+  for (const [i, want] of [[0, 0], [1, 1], [2, 1], [3, 1], [4, 4]]) assert.equal(runeEnd(b.subarray(0, i)), want)
 })

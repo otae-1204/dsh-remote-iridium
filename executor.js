@@ -305,6 +305,9 @@ class Holder {
           let chunk = buf.subarray(0, bytesRead)
           const nl = chunk.lastIndexOf(10)
           if (nl >= 0) chunk = chunk.subarray(0, nl + 1)
+          // One line longer than the window (a picture in base64): pushed in pieces, each ending
+          // at a whole character (it goes as a string). Held back, it was never pushed.
+          else if (bytesRead === buf.length) chunk = chunk.subarray(0, runeEnd(chunk))
           else if (!ended || bytesRead === 0) chunk = null
           if (chunk && chunk.length) data = Buffer.from(chunk)
         } finally {
@@ -721,4 +724,16 @@ function typeOf(st) {
   if (st.isDirectory()) return 'dir'
   if (st.isSymbolicLink()) return 'link'
   return 'other'
+}
+
+/** Where b's last whole UTF-8 character ends. */
+export function runeEnd(b) {
+  for (let k = b.length - 1; k >= 0 && k >= b.length - 4; k--) {
+    const c = b[k]
+    if ((c & 0xc0) !== 0x80) {
+      const need = c < 0x80 ? 1 : c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : c >= 0xc0 ? 2 : 1
+      return b.length - k >= need ? b.length : k
+    }
+  }
+  return b.length
 }

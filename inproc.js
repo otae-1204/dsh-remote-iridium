@@ -92,6 +92,21 @@ export function desktopServer(Base) {
       return super.openSession(sessionId, resume)
     }
 
+    /** A prompt marked steer (Iridium sends one while a turn runs) joins the running turn at its
+     *  next step, as Desktop's queue steer does; else it waits as the next turn's. */
+    async prompt(params) {
+      const r = await super.prompt(params)
+      const agent = this.sessions.get(params?.sessionId)?.handle?.agent
+      if (params?.steer && agent?.status === 'running') {
+        const m = agent.inbox.nextTurn.find((x) => x.id === r.messageId)
+        if (m) {
+          agent.inbox.remove(m.id)
+          agent.steer(m)
+        }
+      }
+      return r
+    }
+
     /** The session as Desktop has it: its live agent, resumed or made by its session controller. */
     async createSession(sessionId, resume) {
       const ctx = this.ctx

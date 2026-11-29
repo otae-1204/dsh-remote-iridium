@@ -91,3 +91,38 @@ test('the turn cancelled: both sides end with it', async () => {
   setTimeout(() => ac.abort(), 10)
   await assert.rejects(p)
 })
+
+test('a prompt marked steer joins the running turn; else, or idle, it waits for the next', async () => {
+  const make = (status) => {
+    const steps = []
+    const nextTurn = []
+    const agent = {
+      status,
+      inbox: { nextTurn, remove: (id) => (steps.push(['remove', id]), nextTurn.splice(nextTurn.findIndex((m) => m.id === id), 1)) },
+      steer: (m) => steps.push(['steer', m.id]),
+    }
+    class Base {
+      constructor(c) {
+        Object.assign(this, { ctx: c, disposers: [() => {}, () => {}], userQuestions: { unregister() {} }, sessions: new Map([['s', { handle: { agent } }]]) })
+      }
+      async prompt() {
+        const m = { id: 'm' + nextTurn.length }
+        nextTurn.push(m)
+        return { messageId: m.id }
+      }
+    }
+    const S = desktopServer(Base)
+    return { s: new S({ agents: new Map(), get() {} }, { request() {}, notify() {} }, {}), steps, nextTurn }
+  }
+  let r = make('running')
+  assert.deepEqual(await r.s.prompt({ sessionId: 's', contentBlocks: [], steer: true }), { messageId: 'm0' })
+  assert.deepEqual(r.steps, [['remove', 'm0'], ['steer', 'm0']])
+  assert.equal(r.nextTurn.length, 0)
+  r = make('running')
+  await r.s.prompt({ sessionId: 's', contentBlocks: [] })
+  assert.deepEqual(r.steps, [])
+  r = make('idle')
+  await r.s.prompt({ sessionId: 's', contentBlocks: [], steer: true })
+  assert.deepEqual(r.steps, [])
+  assert.equal(r.nextTurn.length, 1)
+})
