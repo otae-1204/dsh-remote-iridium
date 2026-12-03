@@ -1,7 +1,7 @@
 {
   "name": "dsh-remote-iridium",
   "description": "Runs Iridium's dsh sessions in DSH Desktop: it connects to the Iridium on this computer by itself, pairs with another, and serves the sessions those start here in Desktop's own process.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "main": "index.js",
   "scripts": {
