@@ -20,6 +20,7 @@ export async function modelsOf(ctx) {
       const x = { value: `${p.id}/${m.id}`, group: p.name || p.id }
       if (m.name) x.name = m.name
       if (m.description) x.description = m.description
+      if (info?.context?.contextWindow > 0) x.context = info.context.contextWindow // its window: a resumed session's dsh does not say it again
       if (efforts.length) {
         x.efforts = efforts.map((e) => e.id).filter(Boolean)
         const names = Object.fromEntries(efforts.filter((e) => e.name && e.name !== e.id).map((e) => [e.id, e.name]))

@@ -10,7 +10,7 @@ function fake() {
     llm: {
       listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
       listModels: async () => [{ id: 'v4', name: 'V4' }, { id: 'chat' }],
-      resolveModelInfo: async (_p, m) => (m === 'v4' ? { reasoning: { efforts: [{ id: 'high', name: 'High' }, { id: 'max', name: 'max' }] } } : {}),
+      resolveModelInfo: async (_p, m) => (m === 'v4' ? { context: { contextWindow: 1048576 }, reasoning: { efforts: [{ id: 'high', name: 'High' }, { id: 'max', name: 'max' }] } } : {}),
     },
     agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek', model: 'v4' }) },
     workspaceRegistry: { list: () => ws, archivedSessionIds: ['s9'] },
@@ -32,7 +32,7 @@ test('models, as the Iridium has them', async () => {
   assert.deepEqual(await modelsOf(ctx), {
     default: 'deepseek/v4',
     models: [
-      { value: 'deepseek/v4', group: 'DeepSeek', name: 'V4', efforts: ['high', 'max'], effortNames: { high: 'High' }, default: true },
+      { value: 'deepseek/v4', group: 'DeepSeek', name: 'V4', context: 1048576, efforts: ['high', 'max'], effortNames: { high: 'High' }, default: true },
       { value: 'deepseek/chat', group: 'DeepSeek', noEffort: true },
     ],
   })
