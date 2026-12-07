@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { desktopServer, inprocArgs, race } from '../inproc.js'
+import { desktopServer, inprocArgs, race, streamOf } from '../inproc.js'
 
 const later = (ms, v, fail) => new Promise((ok, no) => setTimeout(() => (fail ? no(v) : ok(v)), ms))
 
@@ -125,4 +125,29 @@ test('a prompt marked steer joins the running turn; else, or idle, it waits for 
   await r.s.prompt({ sessionId: 's', contentBlocks: [], steer: true })
   assert.deepEqual(r.steps, [])
   assert.equal(r.nextTurn.length, 1)
+})
+
+test("what its model writes as it comes: its thoughts and words, its own, as session.stream", () => {
+  const listeners = []
+  const ctx = { on: (name, f) => (listeners.push([name, f]), () => listeners.splice(listeners.findIndex((l) => l[1] === f), 1)) }
+  const agent = { session: { id: 's1' }, ctx }
+  const sent = []
+  const off = streamOf(agent, { notify: (m, p) => sent.push([m, p]) })
+  assert.equal(listeners[0][0], 'agent/assistant-stream')
+  const emit = (frame, subject = agent) => listeners.forEach(([, f]) => f({ agent: subject, frame }))
+  emit({ type: 'start' })
+  emit({ type: 'chunk', chunk: { type: 'reasoning-delta', index: 0, text: 'Let me look.' } })
+  emit({ type: 'chunk', chunk: { type: 'reasoning-delta', index: 0, text: '' } })
+  emit({ type: 'chunk', chunk: { type: 'tool-call-delta', index: 1 } })
+  emit({ type: 'chunk', chunk: { type: 'text-delta', index: 2, text: 'Hi' } })
+  emit({ type: 'chunk', chunk: { type: 'text-delta', index: 0, text: 'another agent' } }, { session: { id: 's2' } })
+  emit({ type: 'end' })
+  assert.deepEqual(sent, [
+    ['session.stream', { sessionId: 's1', kind: 'reasoning', text: 'Let me look.' }],
+    ['session.stream', { sessionId: 's1', kind: 'text', text: 'Hi' }],
+  ])
+  off()
+  assert.equal(listeners.length, 0)
+  // A dsh with no such event (no ctx.on): nothing.
+  assert.equal(streamOf({ session: { id: 's3' } }, { notify() {} }), undefined)
 })

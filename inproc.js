@@ -57,6 +57,29 @@ const sessionOf = (method, p) =>
   method === 'subagent.started' || method === 'subagent.finished' ? p?.parentSessionId : p?.sessionId
 
 /**
+ * What agent's model writes as it comes, told on transport as session.stream {sessionId, kind:
+ * "reasoning"|"text", text}: dsh's SDK tells only whole steps (assistant/message), Iridium shows
+ * what it thinks while it thinks. From dsh's agent/assistant-stream, the agent's own (its scope's
+ * listeners hear only it). Its disposer; none where this dsh has no such event.
+ */
+export function streamOf(agent, transport, log) {
+  const sessionId = String(agent.session.id)
+  const on = agent.ctx?.on
+  if (typeof on !== 'function') return undefined
+  try {
+    return on.call(agent.ctx, 'agent/assistant-stream', ({ agent: subject, frame }) => {
+      if ((subject && subject !== agent) || frame?.type !== 'chunk') return
+      const c = frame.chunk
+      const kind = c?.type === 'reasoning-delta' ? 'reasoning' : c?.type === 'text-delta' ? 'text' : ''
+      if (kind && c.text) transport.notify('session.stream', { sessionId, kind, text: c.text })
+    })
+  } catch (e) {
+    log?.(`its stream: ${e?.message ?? e}`)
+    return undefined
+  }
+}
+
+/**
  * dsh's SDK server as one hold here serves it. Its sessions are Desktop's (createSession); only
  * theirs reach its transport (dsh's server, made for a process of one session, sends every
  * session's events); scheduled restores stay Desktop's; approvals and questions are raced with
@@ -377,6 +400,8 @@ export function createInproc(ctx, { scope, log = () => {}, persona = null, ready
             log(`${hold}: Iridium's system prompt: ${e.message}`)
           }
         }
+        const off = streamOf(agent, transport, (m) => log(`${hold}: ${m}`))
+        if (off) offs.push(off)
         return () => offs.forEach((f) => typeof f === 'function' && f())
       }
       if (!here) throw new Error('this dsh has no session controller (not DSH Desktop nor dsh web)')
